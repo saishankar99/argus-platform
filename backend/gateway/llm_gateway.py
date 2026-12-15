@@ -6,6 +6,7 @@ from backend.config import get_settings
 import litellm
 from litellm.caching.caching import Cache
 from litellm import Router
+from langchain_litellm import ChatLiteLLM
 
 logger = logging.getLogger("argus.gateway")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -113,8 +114,8 @@ class ArgusLLMGateway:
         self.router = Router(
             model_list = model_list,
             fallbacks = fallbacks,
-            num_retires = 1,
-            timout = 30,
+            num_retries = 1,
+            timeout = 30,
         )
 
     def complete(
@@ -130,7 +131,7 @@ class ArgusLLMGateway:
             messages = messages,
             model = tier,
             temperature = temperature, 
-            cache = use_cache,
+            caching = use_cache,
         )
         latency_ms = (time.perf_counter() - start) * 1000
         cache_hit = bool(getattr(response, "_hidden_params", {}).get("cache_hit", False))
@@ -142,8 +143,46 @@ class ArgusLLMGateway:
         
         usage = response.usage.model_dump() if getattr(response, "usage", None) else {}
         content = response.choices[0].message.content or ""
+        model_used = getattr(response,"model", tier)
 
+        logger.info(
+            "tier=%s | model=%s | cache_hit=%s | latency=%.1fms | cost=%.6f",
+            tier,
+            model_used,
+            cache_hit,
+            latency_ms,
+            cost_usd
+        )
 
+        return GatewayResponse(
+            content=content,
+            model_used=model_used,
+            latency_ms=latency_ms,
+            cost_usd=cost_usd,
+            cache_hit=cache_hit,
+            usage=usage,
+        )
+    
+    def get_langchain_llm(self, tier: str = "smart-tier", temperature: float = 0.0) -> ChatLiteLLM:
+        """Returns a langchain compatible ChatModel for langgraph agents."""
+        if tier=="fast-tier" and self.settings.groq_api_key:
+            primary=ChatLiteLLM(model="groq/llama-3.3-70b-versatile",temperature=temperature)
+        elif self.settings.openai_api_key:
+            primary=ChatLiteLLM(model="openai/gpt-4o-mini",temperature=temperature)
+        elif self.settings.gemini_api_key:
+            primary=ChatLiteLLM(model="gemini/gemini-2.5-flash",temperature=temperature)
+        else:
+            primary=ChatLiteLLM(model="groq/llama-3.3-70b-versatile", temperature=temperature)
+        return primary
+    
+# Singleton accessor
+_gateway_instance: ArgusLLMGateway | None = None
+
+def get_gateway() -> ArgusLLMGateway:
+    global _gateway_instance
+    if _gateway_instance is None:
+        _gateway_instance=ArgusLLMGateway(enable_cache=True)
+    return _gateway_instance
 
 
         
