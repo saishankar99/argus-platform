@@ -21,8 +21,13 @@ class ChromaVectorStore:
         collection_name: str = "argus_unstructured",
         persist_dir: Path | None = None
     ):
+<<<<<<< HEAD
         settings = get_settings()
         self.persist_dir = persist_dir or settings.chroma_dir
+=======
+        settings = self.get_settings()
+        self.persist_dir = self.persist_dir or settings.chroma_dir
+>>>>>>> ced12524ac76037694eac0e0c6f655c71795d91e
         self.persist_dir.mkdir(parents=True, exist_ok=True)
 
         self.client = chromadb.PersistentClient(path=str(self.persist_dir))
