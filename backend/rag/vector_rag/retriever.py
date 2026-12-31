@@ -22,4 +22,20 @@ class VectorRAGService:
         chunks = self.embedder.chunk_documents(docs)
         embeddings = self.embedder.embed_texts([c.page_content for c in chunks])
         return self.store.upsert_documents(chunks, embeddings)
+
+    def retrieve(
+        self,
+        query: str,
+        top_k: int = 4,
+        min_score: float = 0.2,
+        doc_type: str | None = None
+    ):
+        query_embedding = self.embedder.embed_texts([query])[0]
+        where_filter: dict[str,Any] | None = {"doc_type": doc_type} if doc_type else None
+        return self.store.query(
+            query_embedding = query_embedding,
+            top_k = top_k,
+            min_score = min_score,
+            where = where_filter
+        )
         

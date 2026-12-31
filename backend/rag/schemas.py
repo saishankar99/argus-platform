@@ -1,7 +1,11 @@
 from typing import Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 class RetrievedChunk(BaseModel):
+    
+    model_config: ConfigDict(frozen = True)
+
+
     chunk_id: str
     content: str
     source_file: str

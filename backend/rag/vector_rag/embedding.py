@@ -19,7 +19,7 @@ class EmbeddingPipeline:
             chunk_overlap = chunk_overlap,
             separators = ["\n\n", "\n", ". ", " ", ""]
         )
-        self.model = SentenceTransformer(model_name)
+        self.model = SentenceTransformer(self.model_name)
 
     def chunk_documents(self, documents: list[Document]) -> list[Document]:
         chunks = self.splitter.split_documents(documents)
@@ -28,7 +28,7 @@ class EmbeddingPipeline:
         logger.info("Split %d documents into %d chunks", len(documents), len(chunks))
         return chunks
     
-    def embed_texts(texts: list[str]) -> list[list[float]]:
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
         embeddings: np.ndarray = self.model.encode(

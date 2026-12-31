@@ -1,0 +1,5 @@
+Ticket #4821 | Customer: Acme Corp | Priority: High
+Issue: SAML 2.0 Single Sign-On (SSO) fails for Okta users when group claims exceed 50 roles.
+Support Engineer Notes: Confirmed token header size exceeds 8KB nginx proxy buffer limit.
+Workaround: Customer filtered Okta group claims to Argus-prefixed roles only.
+Status: Permanent fix scheduled for v2.4 release by increasing proxy_buffer_size to 32k.

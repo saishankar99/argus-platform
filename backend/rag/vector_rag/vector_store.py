@@ -21,8 +21,8 @@ class ChromaVectorStore:
         collection_name: str = "argus_unstructured",
         persist_dir: Path | None = None
     ):
-        settings = self.get_settings()
-        self.persist_dir = self.persist_dir or settings.chroma_dir
+        settings = get_settings()
+        self.persist_dir = persist_dir or settings.chroma_dir
         self.persist_dir.mkdir(parents=True, exist_ok=True)
 
         self.client = chromadb.PersistentClient(path=str(self.persist_dir))
@@ -80,7 +80,7 @@ class ChromaVectorStore:
             return []
         
         results = self.collection.query(
-            query_embeddings = [query_embeddings],
+            query_embeddings = [query_embedding],
             n_results = min(top_k, self.collection.count()),
             where=where,
             include=["documents", "metadatas", "distances"],
